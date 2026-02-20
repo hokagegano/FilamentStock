@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Alertes Stock Bas - FilamentStock{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- En-tête -->
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Alertes de Stock Bas</h1>
+        <p class="text-gray-600 dark:text-gray-400">Bobines nécessitant un réapprovisionnement</p>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Total alertes</p>
+            <p class="text-3xl font-bold text-orange-600">{{ total_low_stock }}</p>
+        </div>
+        
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Stock critique</p>
+            <p class="text-3xl font-bold text-red-600">{{ critical_stock }}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">Moins de 50% du seuil</p>
+        </div>
+        
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Stock OK</p>
+            <p class="text-3xl font-bold text-green-600">{{ total_low_stock - critical_stock }}</p>
+        </div>
+    </div>
+
+    <!-- Liste des bobines en stock bas -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">Bobines à réapprovisionner</h2>
+        </div>
+        
+        {% if low_stock_spools %}
+        <div class="divide-y divide-gray-200 dark:divide-gray-700">
+            {% for spool in low_stock_spools %}
+            {% set percentage = (spool.current_weight / spool.low_stock_threshold * 100) | int %}
+            {% set is_critical = percentage < 50 %}
+            
+            <a href="{{ url_for('web.spool_detail', spool_id=spool.id) }}" 
+               class="block px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4 flex-1">
+                        <!-- Indicateur de criticité -->
+                        <div class="flex-shrink-0">
+                            {% if is_critical %}
+                            <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                            {% else %}
+                            <div class="w-3 h-3 bg-orange-500 rounded-full"></div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Couleur -->
+                        <div class="w-10 h-10 rounded-full border-2 border-gray-300 dark:border-gray-600 flex-shrink-0" 
+                             style="background-color: {{ spool.color.hex_code }}"></div>
+                        
+                        <!-- Informations -->
+                        <div class="flex-1 min-w-0">
+                            <p class="font-semibold text-gray-900 dark:text-gray-100">
+                                {{ spool.brand.name }} - {{ spool.color.name }}
+                            </p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">
+                                {{ spool.filament_type.name }} - {{ spool.diameter }}mm
+                            </p>
+                            {% if spool.storage_location %}
+                            <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                                📍 {{ spool.storage_location }}
+                            </p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Barre de progression -->
+                        <div class="flex-1 max-w-xs">
+                            <div class="flex justify-between text-xs text-gray-600 dark:text-gray-400 mb-1">
+                                <span>{{ spool.current_weight }}g</span>
+                                <span>{{ percentage }}% du seuil</span>
+                            </div>
+                            <div class="bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                <div class="h-2 rounded-full transition-all 
+                                            {% if is_critical %}bg-red-500{% else %}bg-orange-500{% endif %}" 
+                                     style="width: {{ percentage }}%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                                Seuil: {{ spool.low_stock_threshold }}g
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Badge de priorité -->
+                    <div class="ml-4">
+                        {% if is_critical %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                            🚨 Critique
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">
+                            ⚠️ Bas
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="px-6 py-12 text-center">
+            <div class="text-6xl mb-4">✅</div>
+            <p class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">Aucune alerte !</p>
+            <p class="text-gray-600 dark:text-gray-400">Tous vos stocks sont au-dessus du seuil minimum.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Actions rapides -->
+    {% if low_stock_spools %}
+    <div class="mt-6 bg-blue-50 dark:bg-blue-900 rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-2">💡 Actions recommandées</h3>
+        <ul class="space-y-2 text-sm text-blue-800 dark:text-blue-200">
+            <li>• Commandez les bobines en stock critique en priorité</li>
+            <li>• Vérifiez vos projets en cours pour anticiper les besoins</li>
+            <li>• Profitez des promotions pour faire des stocks de couleurs populaires</li>
+            <li>• Exportez la liste pour l'envoyer à votre fournisseur</li>
+        </ul>
+        <div class="mt-4">
+            <a href="{{ url_for('web.export_spools_csv') }}" 
+               class="inline-block bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                📊 Exporter la liste complète
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

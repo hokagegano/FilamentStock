@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Accueil - FilamentStock{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Hero Section -->
+    <div class="text-center py-12 mb-8">
+        <h1 class="text-5xl font-bold text-gray-900 mb-4">
+            📦 FilamentStock
+        </h1>
+        <p class="text-xl text-gray-600 mb-2">
+            Gestionnaire de stock de filaments 3D avec scanner IA
+        </p>
+        <p class="text-gray-500">
+            Scannez vos étiquettes, gérez votre stock, suivez votre utilisation
+        </p>
+    </div>
+
+    <!-- Statistiques rapides -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-lg shadow-lg p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-blue-100 text-sm mb-1">Total bobines</p>
+                    <p class="text-4xl font-bold">{{ total_spools }}</p>
+                </div>
+                <div class="text-5xl opacity-20">📦</div>
+            </div>
+            <a href="{{ url_for('web.spools_list') }}" class="text-blue-100 text-sm hover:text-white mt-2 inline-block">
+                Voir tout →
+            </a>
+        </div>
+
+        <div class="bg-gradient-to-br from-red-500 to-red-600 text-white rounded-lg shadow-lg p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-red-100 text-sm mb-1">Stock bas</p>
+                    <p class="text-4xl font-bold">{{ low_stock }}</p>
+                </div>
+                <div class="text-5xl opacity-20">⚠️</div>
+            </div>
+            <a href="{{ url_for('web.dashboard') }}" class="text-red-100 text-sm hover:text-white mt-2 inline-block">
+                Voir alertes →
+            </a>
+        </div>
+
+        <div class="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-lg shadow-lg p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-green-100 text-sm mb-1">Marques</p>
+                    <p class="text-4xl font-bold">{{ total_brands }}</p>
+                </div>
+                <div class="text-5xl opacity-20">🏷️</div>
+            </div>
+            <a href="{{ url_for('web.catalog') }}" class="text-green-100 text-sm hover:text-white mt-2 inline-block">
+                Gérer catalogue →
+            </a>
+        </div>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <a href="{{ url_for('web.spool_new') }}" 
+           class="bg-white rounded-lg shadow hover:shadow-lg transition p-6 border-l-4 border-blue-500">
+            <div class="flex items-center mb-2">
+                <span class="text-3xl mr-3">➕</span>
+                <h3 class="text-lg font-bold text-gray-900">Nouvelle bobine</h3>
+            </div>
+            <p class="text-sm text-gray-600">Ajouter une bobine manuellement</p>
+        </a>
+
+        <a href="{{ url_for('vision.scanner') }}" 
+           class="bg-white rounded-lg shadow hover:shadow-lg transition p-6 border-l-4 border-purple-500">
+            <div class="flex items-center mb-2">
+                <span class="text-3xl mr-3">📸</span>
+                <h3 class="text-lg font-bold text-gray-900">Scanner IA</h3>
+            </div>
+            <p class="text-sm text-gray-600">Scanner une étiquette avec l'IA</p>
+        </a>
+
+        <a href="{{ url_for('web.catalog') }}" 
+           class="bg-white rounded-lg shadow hover:shadow-lg transition p-6 border-l-4 border-green-500">
+            <div class="flex items-center mb-2">
+                <span class="text-3xl mr-3">📚</span>
+                <h3 class="text-lg font-bold text-gray-900">Catalogue</h3>
+            </div>
+            <p class="text-sm text-gray-600">Gérer marques, types et couleurs</p>
+        </a>
+    </div>
+
+    <!-- Bobines récentes -->
+    {% if recent_spools %}
+    <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-900">Bobines récentes</h2>
+            <a href="{{ url_for('web.spools_list') }}" class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                Voir tout →
+            </a>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for spool in recent_spools %}
+            <a href="{{ url_for('web.spool_detail', spool_id=spool.id) }}" 
+               class="border rounded-lg p-4 hover:border-blue-500 transition">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <p class="font-bold">{{ spool.brand.name }}</p>
+                        <p class="text-sm text-gray-600">{{ spool.filament_type.name }}</p>
+                    </div>
+                    <div class="w-6 h-6 rounded-full border border-gray-300" 
+                         style="background-color: {{ spool.color.hex_code }}"></div>
+                </div>
+                <p class="text-sm text-gray-700">{{ spool.color.name }} - {{ spool.diameter }}mm</p>
+                <p class="text-xs text-gray-500 mt-1">{{ spool.current_weight }}g / {{ spool.initial_weight }}g</p>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

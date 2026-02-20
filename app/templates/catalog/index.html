@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}Catalogue{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-900 mb-6">Catalogue</h1>
+
+    <!-- Onglets -->
+    <div class="border-b border-gray-200 mb-6" x-data="{ tab: 'brands' }">
+        <nav class="flex gap-4">
+            <button @click="tab = 'brands'" 
+                    :class="tab === 'brands' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'"
+                    class="py-2 px-4 border-b-2 font-medium transition">
+                Marques ({{ brands|length }})
+            </button>
+            <button @click="tab = 'types'" 
+                    :class="tab === 'types' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'"
+                    class="py-2 px-4 border-b-2 font-medium transition">
+                Types ({{ filament_types|length }})
+            </button>
+            <button @click="tab = 'colors'" 
+                    :class="tab === 'colors' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'"
+                    class="py-2 px-4 border-b-2 font-medium transition">
+                Couleurs ({{ colors|length }})
+            </button>
+        </nav>
+
+        <!-- Marques -->
+        <div x-show="tab === 'brands'" class="mt-6">
+            <div class="bg-white rounded-lg shadow p-4 mb-4">
+                <h3 class="font-bold mb-3">Ajouter une marque</h3>
+                <form method="post" action="{{ url_for('web.brand_new') }}" class="flex gap-2">
+                    <input type="text" name="name" placeholder="Nom de la marque" required
+                           class="flex-1 border border-gray-300 rounded px-3 py-2">
+                    <input type="url" name="website" placeholder="Site web (optionnel)"
+                           class="flex-1 border border-gray-300 rounded px-3 py-2">
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition">
+                        Ajouter
+                    </button>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for brand in brands %}
+                <div class="bg-white rounded-lg shadow p-4">
+                    <h4 class="font-bold text-lg mb-2">{{ brand.name }}</h4>
+                    {% if brand.website %}
+                    <a href="{{ brand.website }}" target="_blank" class="text-sm text-blue-600 hover:underline mb-2 block">
+                        {{ brand.website }}
+                    </a>
+                    {% endif %}
+                    <p class="text-sm text-gray-600 mb-3">{{ brand.spools.count() }} bobine(s)</p>
+                    <div class="flex gap-2">
+                        <button onclick="editBrand({{ brand.id }}, '{{ brand.name }}', '{{ brand.website or '' }}')"
+                                class="text-blue-600 text-sm hover:underline">
+                            Modifier
+                        </button>
+                        <form method="post" action="{{ url_for('web.brand_delete', brand_id=brand.id) }}"
+                              onsubmit="return confirm('Supprimer cette marque ?')" class="inline">
+                            <button type="submit" class="text-red-600 text-sm hover:underline">
+                                Supprimer
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Types -->
+        <div x-show="tab === 'types'" class="mt-6">
+            <div class="bg-white rounded-lg shadow p-4 mb-4">
+                <h3 class="font-bold mb-3">Ajouter un type de filament</h3>
+                <form method="post" action="{{ url_for('web.filament_type_new') }}" class="space-y-2">
+                    <div class="flex gap-2">
+                        <input type="text" name="name" placeholder="Nom (ex: PLA, ABS)" required
+                               class="flex-1 border border-gray-300 rounded px-3 py-2">
+                        <input type="text" name="description" placeholder="Description"
+                               class="flex-1 border border-gray-300 rounded px-3 py-2">
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="number" name="print_temp_min" placeholder="Temp min (°C)"
+                               class="flex-1 border border-gray-300 rounded px-3 py-2">
+                        <input type="number" name="print_temp_max" placeholder="Temp max (°C)"
+                               class="flex-1 border border-gray-300 rounded px-3 py-2">
+                        <input type="number" name="bed_temp" placeholder="Temp plateau (°C)"
+                               class="flex-1 border border-gray-300 rounded px-3 py-2">
+                        <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition">
+                            Ajouter
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% for type in filament_types %}
+                <div class="bg-white rounded-lg shadow p-4">
+                    <h4 class="font-bold text-lg mb-2">{{ type.name }}</h4>
+                    {% if type.description %}
+                    <p class="text-sm text-gray-600 mb-2">{{ type.description }}</p>
+                    {% endif %}
+                    <div class="text-sm text-gray-700 space-y-1 mb-3">
+                        {% if type.print_temp_min and type.print_temp_max %}
+                        <p>🌡️ Impression: {{ type.print_temp_min }}-{{ type.print_temp_max }}°C</p>
+                        {% endif %}
+                        {% if type.bed_temp %}
+                        <p>🔥 Plateau: {{ type.bed_temp }}°C</p>
+                        {% endif %}
+                        <p>{{ type.spools.count() }} bobine(s)</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editType({{ type.id }}, '{{ type.name }}', '{{ type.description or '' }}', {{ type.print_temp_min or 'null' }}, {{ type.print_temp_max or 'null' }}, {{ type.bed_temp or 'null' }})"
+                                class="text-blue-600 text-sm hover:underline">
+                            Modifier
+                        </button>
+                        <form method="post" action="{{ url_for('web.filament_type_delete', type_id=type.id) }}"
+                              onsubmit="return confirm('Supprimer ce type ?')" class="inline">
+                            <button type="submit" class="text-red-600 text-sm hover:underline">
+                                Supprimer
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Couleurs -->
+        <div x-show="tab === 'colors'" class="mt-6">
+            <div class="bg-white rounded-lg shadow p-4 mb-4">
+                <h3 class="font-bold mb-3">Ajouter une couleur</h3>
+                <form method="post" action="{{ url_for('web.color_new') }}" class="flex gap-2">
+                    <input type="text" name="name" placeholder="Nom de la couleur" required
+                           class="flex-1 border border-gray-300 rounded px-3 py-2">
+                    <input type="color" name="hex_code" value="#000000" required
+                           class="w-20 border border-gray-300 rounded px-1 py-1">
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition">
+                        Ajouter
+                    </button>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                {% for color in colors %}
+                <div class="bg-white rounded-lg shadow p-4 text-center">
+                    <div class="w-16 h-16 rounded-full mx-auto mb-2 border-2 border-gray-300"
+                         style="background-color: {{ color.hex_code }}"></div>
+                    <h4 class="font-bold">{{ color.name }}</h4>
+                    <p class="text-xs text-gray-500 mb-2">{{ color.hex_code }}</p>
+                    <p class="text-sm text-gray-600 mb-2">{{ color.spools.count() }} bobine(s)</p>
+                    <div class="flex justify-center gap-2">
+                        <button onclick="editColor({{ color.id }}, '{{ color.name }}', '{{ color.hex_code }}')"
+                                class="text-blue-600 text-xs hover:underline">
+                            Modifier
+                        </button>
+                        <form method="post" action="{{ url_for('web.color_delete', color_id=color.id) }}"
+                              onsubmit="return confirm('Supprimer cette couleur ?')" class="inline">
+                            <button type="submit" class="text-red-600 text-xs hover:underline">
+                                Supprimer
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Édition Marque -->
+<div id="edit-brand-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Modifier la marque</h3>
+        <form id="edit-brand-form" method="post">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nom *</label>
+                    <input type="text" name="name" id="edit-brand-name" required
+                           class="w-full border border-gray-300 rounded px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Site web</label>
+                    <input type="url" name="website" id="edit-brand-website"
+                           class="w-full border border-gray-300 rounded px-3 py-2">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition flex-1">
+                        Enregistrer
+                    </button>
+                    <button type="button" onclick="closeModal('edit-brand-modal')"
+                            class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 transition">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Édition Type -->
+<div id="edit-type-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Modifier le type</h3>
+        <form id="edit-type-form" method="post">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nom *</label>
+                    <input type="text" name="name" id="edit-type-name" required
+                           class="w-full border border-gray-300 rounded px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <input type="text" name="description" id="edit-type-description"
+                           class="w-full border border-gray-300 rounded px-3 py-2">
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Temp min</label>
+                        <input type="number" name="print_temp_min" id="edit-type-temp-min"
+                               class="w-full border border-gray-300 rounded px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Temp max</label>
+                        <input type="number" name="print_temp_max" id="edit-type-temp-max"
+                               class="w-full border border-gray-300 rounded px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Plateau</label>
+                        <input type="number" name="bed_temp" id="edit-type-bed-temp"
+                               class="w-full border border-gray-300 rounded px-3 py-2">
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition flex-1">
+                        Enregistrer
+                    </button>
+                    <button type="button" onclick="closeModal('edit-type-modal')"
+                            class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 transition">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Édition Couleur -->
+<div id="edit-color-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Modifier la couleur</h3>
+        <form id="edit-color-form" method="post">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nom *</label>
+                    <input type="text" name="name" id="edit-color-name" required
+                           class="w-full border border-gray-300 rounded px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Code couleur</label>
+                    <input type="color" name="hex_code" id="edit-color-hex" required
+                           class="w-full h-12 border border-gray-300 rounded px-2 py-2">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition flex-1">
+                        Enregistrer
+                    </button>
+                    <button type="button" onclick="closeModal('edit-color-modal')"
+                            class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 transition">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function editBrand(id, name, website) {
+    document.getElementById('edit-brand-name').value = name;
+    document.getElementById('edit-brand-website').value = website;
+    document.getElementById('edit-brand-form').action = `/catalog/brands/${id}/edit`;
+    document.getElementById('edit-brand-modal').classList.remove('hidden');
+}
+
+function editType(id, name, description, tempMin, tempMax, bedTemp) {
+    document.getElementById('edit-type-name').value = name;
+    document.getElementById('edit-type-description').value = description;
+    document.getElementById('edit-type-temp-min').value = tempMin || '';
+    document.getElementById('edit-type-temp-max').value = tempMax || '';
+    document.getElementById('edit-type-bed-temp').value = bedTemp || '';
+    document.getElementById('edit-type-form').action = `/catalog/types/${id}/edit`;
+    document.getElementById('edit-type-modal').classList.remove('hidden');
+}
+
+function editColor(id, name, hexCode) {
+    document.getElementById('edit-color-name').value = name;
+    document.getElementById('edit-color-hex').value = hexCode;
+    document.getElementById('edit-color-form').action = `/catalog/colors/${id}/edit`;
+    document.getElementById('edit-color-modal').classList.remove('hidden');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}{{ spool.brand.name }} - {{ spool.color.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- En-tête -->
+    <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <div class="flex justify-between items-start mb-4">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">{{ spool.brand.name }}</h1>
+                <p class="text-gray-600">{{ spool.filament_type.name }} - {{ spool.diameter }}mm</p>
+            </div>
+            <div class="w-12 h-12 rounded-full border-2 border-gray-300" 
+                 style="background-color: {{ spool.color.hex_code }}"></div>
+        </div>
+
+        <!-- Statut stock -->
+        {% if spool.current_weight < spool.low_stock_threshold %}
+        <div class="bg-red-50 border border-red-200 rounded p-3 mb-4">
+            <p class="text-red-800 font-medium">⚠️ Stock bas - Moins de {{ spool.low_stock_threshold }}g restant</p>
+        </div>
+        {% endif %}
+
+        <!-- Informations principales -->
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+            <div>
+                <p class="text-sm text-gray-600">Couleur</p>
+                <p class="font-bold">{{ spool.color.name }}</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-600">Poids restant</p>
+                <p class="font-bold">{{ spool.current_weight }}g / {{ spool.initial_weight }}g</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-600">Pourcentage</p>
+                {% set percentage = (spool.current_weight / spool.initial_weight * 100) | int %}
+                <p class="font-bold">{{ percentage }}%</p>
+            </div>
+            {% if spool.purchase_price %}
+            <div>
+                <p class="text-sm text-gray-600">Prix</p>
+                <p class="font-bold">{{ spool.purchase_price }}€</p>
+            </div>
+            {% endif %}
+            {% if spool.purchase_date %}
+            <div>
+                <p class="text-sm text-gray-600">Date d'achat</p>
+                <p class="font-bold">{{ spool.purchase_date.strftime('%d/%m/%Y') }}</p>
+            </div>
+            {% endif %}
+            {% if spool.storage_location %}
+            <div>
+                <p class="text-sm text-gray-600">Emplacement</p>
+                <p class="font-bold">{{ spool.storage_location }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Barre de progression -->
+        <div class="bg-gray-200 rounded-full h-3 mb-4">
+            <div class="h-3 rounded-full transition-all 
+                        {% if percentage < 20 %}bg-red-500{% elif percentage < 50 %}bg-yellow-500{% else %}bg-green-500{% endif %}" 
+                 style="width: {{ percentage }}%"></div>
+        </div>
+
+        {% if spool.notes %}
+        <div class="border-t pt-4">
+            <p class="text-sm text-gray-600 mb-1">Notes</p>
+            <p class="text-gray-800">{{ spool.notes }}</p>
+        </div>
+        {% endif %}
+
+        <!-- QR Code -->
+        <div class="border-t pt-4 mt-4">
+            <p class="text-sm text-gray-600 mb-2">QR Code</p>
+            <div class="flex items-start gap-4">
+                <img src="{{ url_for('static', filename='qrcodes/spool_' ~ spool.id ~ '.png') }}" 
+                     alt="QR Code" 
+                     class="w-32 h-32 border rounded"
+                     onerror="this.parentElement.querySelector('.qr-error').classList.remove('hidden'); this.classList.add('hidden')">
+                <div class="qr-error hidden">
+                    <p class="text-sm text-gray-500">QR Code non généré</p>
+                    <button onclick="regenerateQRCode({{ spool.id }})" 
+                            class="text-blue-600 hover:text-blue-800 text-sm mt-2">
+                        Générer maintenant
+                    </button>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-700 mb-2">Scannez ce code pour accéder rapidement aux détails de cette bobine.</p>
+                    <a href="{{ url_for('static', filename='qrcodes/spool_' ~ spool.id ~ '.png') }}" 
+                       download="bobine_{{ spool.id }}_qrcode.png"
+                       class="text-blue-600 hover:text-blue-800 text-sm">
+                        Télécharger le QR Code
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex gap-2 mt-6">
+            <a href="{{ url_for('web.spool_edit', spool_id=spool.id) }}" 
+               class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                Modifier
+            </a>
+            <button onclick="document.getElementById('usage-modal').classList.remove('hidden')"
+                    class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">
+                Enregistrer utilisation
+            </button>
+            <form method="post" action="{{ url_for('web.spool_delete', spool_id=spool.id) }}" 
+                  onsubmit="return confirm('Supprimer cette bobine ?')" class="ml-auto">
+                <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">
+                    Supprimer
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Historique d'utilisation -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Historique d'utilisation</h2>
+
+        {% if usage_history %}
+        <div class="space-y-3">
+            {% for usage in usage_history %}
+            <div class="border-l-4 border-blue-500 pl-4 py-2">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="font-medium">{{ usage.weight_used }}g utilisés</p>
+                        {% if usage.project_name %}
+                        <p class="text-sm text-gray-600">Projet: {{ usage.project_name }}</p>
+                        {% endif %}
+                        {% if usage.notes %}
+                        <p class="text-sm text-gray-500">{{ usage.notes }}</p>
+                        {% endif %}
+                    </div>
+                    <span class="text-sm text-gray-500">{{ usage.usage_date.strftime('%d/%m/%Y %H:%M') }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-gray-500 text-center py-4">Aucune utilisation enregistrée</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal d'enregistrement d'utilisation -->
+<div id="usage-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Enregistrer une utilisation</h3>
+        
+        <form method="post" action="{{ url_for('web.spool_add_usage', spool_id=spool.id) }}">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Poids utilisé (g) *</label>
+                    <input type="number" name="weight_used" step="1" required
+                           class="w-full border border-gray-300 rounded px-3 py-2">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nom du projet</label>
+                    <input type="text" name="project_name"
+                           placeholder="ex: Vase décoratif"
+                           class="w-full border border-gray-300 rounded px-3 py-2">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                    <textarea name="notes" rows="2"
+                              placeholder="Notes sur l'impression..."
+                              class="w-full border border-gray-300 rounded px-3 py-2"></textarea>
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition flex-1">
+                        Enregistrer
+                    </button>
+                    <button type="button" 
+                            onclick="document.getElementById('usage-modal').classList.add('hidden')"
+                            class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 transition">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+async function regenerateQRCode(spoolId) {
+    try {
+        const response = await fetch(`/spools/${spoolId}/qrcode/regenerate`, {
+            method: 'POST'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            Toast.show('QR Code généré avec succès !', 'success');
+            // Recharger l'image
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            Toast.show('Erreur lors de la génération du QR Code', 'error');
+        }
+    } catch (error) {
+        console.error('Erreur:', error);
+        Toast.show('Erreur lors de la communication avec le serveur', 'error');
+    }
+}
+</script>
+{% endblock %}

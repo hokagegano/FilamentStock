@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}{% if spool %}Modifier{% else %}Nouvelle{% endif %} Bobine{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h1 class="text-2xl font-bold text-gray-900 mb-6">
+            {% if spool %}Modifier la bobine{% else %}Nouvelle bobine{% endif %}
+        </h1>
+
+        <form method="post" class="space-y-4">
+            <!-- Marque -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Marque *</label>
+                <select name="brand_id" required class="w-full border border-gray-300 rounded px-3 py-2">
+                    <option value="">Sélectionner une marque</option>
+                    {% for brand in brands %}
+                    <option value="{{ brand.id }}" 
+                            {% if spool and spool.brand_id == brand.id %}selected{% endif %}>
+                        {{ brand.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Type de filament -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Type de filament *</label>
+                <select name="filament_type_id" required class="w-full border border-gray-300 rounded px-3 py-2">
+                    <option value="">Sélectionner un type</option>
+                    {% for type in filament_types %}
+                    <option value="{{ type.id }}" 
+                            {% if spool and spool.filament_type_id == type.id %}selected{% endif %}>
+                        {{ type.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Couleur -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Couleur *</label>
+                <select name="color_id" required class="w-full border border-gray-300 rounded px-3 py-2">
+                    <option value="">Sélectionner une couleur</option>
+                    {% for color in colors %}
+                    <option value="{{ color.id }}" 
+                            {% if spool and spool.color_id == color.id %}selected{% endif %}>
+                        {{ color.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Diamètre -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Diamètre (mm) *</label>
+                <input type="number" name="diameter" step="0.1" required
+                       value="{% if spool %}{{ spool.diameter }}{% else %}1.75{% endif %}"
+                       class="w-full border border-gray-300 rounded px-3 py-2">
+            </div>
+
+            <!-- Poids neuf -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Poids neuf (g) *</label>
+                <input type="number" name="initial_weight" step="1" required
+                       value="{% if spool %}{{ spool.initial_weight }}{% else %}1000{% endif %}"
+                       class="w-full border border-gray-300 rounded px-3 py-2">
+            </div>
+
+            <!-- Poids actuel -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Poids actuel (g) *</label>
+                <input type="number" name="current_weight" step="1" required
+                       value="{% if spool %}{{ spool.current_weight }}{% else %}1000{% endif %}"
+                       class="w-full border border-gray-300 rounded px-3 py-2">
+            </div>
+
+            <!-- Seuil stock bas -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Seuil stock bas (g)</label>
+                <input type="number" name="low_stock_threshold" step="1"
+                       value="{% if spool %}{{ spool.low_stock_threshold }}{% else %}200{% endif %}"
+                       class="w-full border border-gray-300 rounded px-3 py-2">
+            </div>
+
+            <!-- Date d'achat -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Date d'achat</label>
+                <input type="date" name="purchase_date"
+                       value="{% if spool and spool.purchase_date %}{{ spool.purchase_date.strftime('%Y-%m-%d') }}{% endif %}"
+                       class="w-full border border-gray-300 rounded px-3 py-2">
+            </div>
+
+            <!-- Prix -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Prix (€)</label>
+                <input type="number" name="purchase_price" step="0.01"
+                       value="{% if spool and spool.purchase_price %}{{ spool.purchase_price }}{% endif %}"
+                       class="w-full border border-gray-300 rounded px-3 py-2">
+            </div>
+
+            <!-- Emplacement -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Emplacement</label>
+                <input type="text" name="storage_location"
+                       value="{% if spool %}{{ spool.storage_location or '' }}{% endif %}"
+                       placeholder="ex: Étagère A, niveau 2"
+                       class="w-full border border-gray-300 rounded px-3 py-2">
+            </div>
+
+            <!-- Notes -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                <textarea name="notes" rows="3"
+                          placeholder="Notes supplémentaires..."
+                          class="w-full border border-gray-300 rounded px-3 py-2">{% if spool %}{{ spool.notes or '' }}{% endif %}</textarea>
+            </div>
+
+            <!-- Boutons -->
+            <div class="flex gap-3 pt-4">
+                <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition">
+                    {% if spool %}Mettre à jour{% else %}Créer{% endif %}
+                </button>
+                <a href="{% if spool %}{{ url_for('web.spool_detail', spool_id=spool.id) }}{% else %}{{ url_for('web.spools_list') }}{% endif %}" 
+                   class="bg-gray-200 text-gray-700 px-6 py-2 rounded hover:bg-gray-300 transition">
+                    Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

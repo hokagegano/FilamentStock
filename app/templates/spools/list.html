@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Mes Bobines{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- En-tête -->
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-900">Mes Bobines</h1>
+        <div class="flex gap-2">
+            <!-- Boutons d'export -->
+            <div class="relative" x-data="{ open: false }">
+                <button @click="open = !open" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Exporter
+                </button>
+                <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-10">
+                    <a href="{{ url_for('web.export_spools_csv') }}" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">
+                        📊 Export CSV
+                    </a>
+                    <a href="{{ url_for('web.export_spools_json') }}" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">
+                        📄 Export JSON
+                    </a>
+                </div>
+            </div>
+            
+            <a href="{{ url_for('web.spool_new') }}" 
+               class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                + Nouvelle Bobine
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+        <form method="get" action="{{ url_for('web.spools_list') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Marque</label>
+                <select name="brand" class="w-full border border-gray-300 rounded px-3 py-2">
+                    <option value="">Toutes</option>
+                    {% for brand in brands %}
+                    <option value="{{ brand.id }}" {% if request.args.get('brand', type=int) == brand.id %}selected{% endif %}>
+                        {{ brand.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                <select name="type" class="w-full border border-gray-300 rounded px-3 py-2">
+                    <option value="">Tous</option>
+                    {% for type in filament_types %}
+                    <option value="{{ type.id }}" {% if request.args.get('type', type=int) == type.id %}selected{% endif %}>
+                        {{ type.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Couleur</label>
+                <select name="color" class="w-full border border-gray-300 rounded px-3 py-2">
+                    <option value="">Toutes</option>
+                    {% for color in colors %}
+                    <option value="{{ color.id }}" {% if request.args.get('color', type=int) == color.id %}selected{% endif %}>
+                        {{ color.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex items-end gap-2">
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition flex-1">
+                    Filtrer
+                </button>
+                <a href="{{ url_for('web.spools_list') }}" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 transition">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Liste des bobines -->
+    {% if spools.items %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for spool in spools.items %}
+        <div class="bg-white rounded-lg shadow hover:shadow-lg transition p-4 border-l-4 
+                    {% if spool.current_weight < spool.low_stock_threshold %}border-red-500{% else %}border-green-500{% endif %}">
+            <a href="{{ url_for('web.spool_detail', spool_id=spool.id) }}" class="block">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <h3 class="font-bold text-lg">{{ spool.brand.name }}</h3>
+                        <p class="text-sm text-gray-600">{{ spool.filament_type.name }} - {{ spool.diameter }}mm</p>
+                    </div>
+                    <div class="w-6 h-6 rounded-full border border-gray-300" 
+                         style="background-color: {{ spool.color.hex_code }}"></div>
+                </div>
+
+                <div class="mt-3">
+                    <p class="text-sm text-gray-700">
+                        <strong>Couleur:</strong> {{ spool.color.name }}
+                    </p>
+                    <p class="text-sm text-gray-700">
+                        <strong>Poids:</strong> {{ spool.current_weight }}g / {{ spool.initial_weight }}g
+                    </p>
+                    
+                    <!-- Barre de progression -->
+                    <div class="mt-2 bg-gray-200 rounded-full h-2">
+                        {% set percentage = (spool.current_weight / spool.initial_weight * 100) | int %}
+                        <div class="h-2 rounded-full transition-all 
+                                    {% if percentage < 20 %}bg-red-500{% elif percentage < 50 %}bg-yellow-500{% else %}bg-green-500{% endif %}" 
+                             style="width: {{ percentage }}%"></div>
+                    </div>
+                </div>
+
+                {% if spool.storage_location %}
+                <p class="text-xs text-gray-500 mt-2">
+                    📍 {{ spool.storage_location }}
+                </p>
+                {% endif %}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if spools.has_prev or spools.has_next %}
+    <div class="flex justify-center gap-2 mt-6">
+        {% if spools.has_prev %}
+        <a href="{{ url_for('web.spools_list', page=spools.prev_num) }}" 
+           class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+            ← Précédent
+        </a>
+        {% endif %}
+
+        <span class="px-4 py-2 bg-gray-100 rounded">
+            Page {{ spools.page }} / {{ spools.pages }}
+        </span>
+
+        {% if spools.has_next %}
+        <a href="{{ url_for('web.spools_list', page=spools.next_num) }}" 
+           class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+            Suivant →
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="bg-white rounded-lg shadow p-8 text-center">
+        <p class="text-gray-500 mb-4">Aucune bobine trouvée</p>
+        <a href="{{ url_for('web.spool_new') }}" 
+           class="inline-block bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+            Ajouter ma première bobine
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

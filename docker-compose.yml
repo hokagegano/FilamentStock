@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # Application FilamentStock
+  filamentstock:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: filamentstock-app
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=${SECRET_KEY:-changez-moi-en-production}
+      # Chemin absolu pour la base de données (correspond au volume monté)
+      - DATABASE_URL=sqlite:////app/instance/filamentstock.db
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2-vision:11b}
+      - HOME_ASSISTANT_URL=${HOME_ASSISTANT_URL:-}
+      - HOME_ASSISTANT_TOKEN=${HOME_ASSISTANT_TOKEN:-}
+      - APP_HOST=0.0.0.0
+      - APP_PORT=5000
+    volumes:
+      # Persister la base de données
+      - ./data/instance:/app/instance
+      # Persister les QR codes générés
+      - ./data/qrcodes:/app/app/static/qrcodes
+      # Persister les photos d'étiquettes
+      - ./data/labels:/app/app/static/labels
+      # Persister les uploads
+      - ./data/uploads:/app/app/static/uploads
+    networks:
+      - filamentstock-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  filamentstock-network:
+    driver: bridge
+
+volumes:
+  # Les volumes sont montés depuis le host pour faciliter les backups
+  # Les données sont dans ./data/ à la racine du projet
+  filamentstock-data:

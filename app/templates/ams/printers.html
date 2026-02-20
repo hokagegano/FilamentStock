@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Imprimantes - FilamentStock{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- En-tête -->
+    <div class="mb-6">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Gestion des imprimantes</h1>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Configurez vos imprimantes 3D et leurs systèmes AMS</p>
+            </div>
+            <a href="{{ url_for('ams.add_printer') }}" 
+               class="inline-flex items-center px-4 py-2 border border-transparent rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors duration-200">
+                <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Ajouter une imprimante
+            </a>
+        </div>
+    </div>
+
+    <!-- Liste des imprimantes -->
+    {% if printers %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for printer in printers %}
+        <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden transition-colors duration-200">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">{{ printer.name }}</h3>
+                    {% if printer.is_active %}
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                        Actif
+                    </span>
+                    {% else %}
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200">
+                        Inactif
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if printer.model %}
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">{{ printer.model }}</p>
+                {% endif %}
+
+                <!-- Statistiques -->
+                <div class="mt-4 grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <p class="text-gray-500 dark:text-gray-400">AMS Units</p>
+                        <p class="font-semibold text-gray-900 dark:text-white">{{ printer.ams_units|length }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 dark:text-gray-400">Total Slots</p>
+                        <p class="font-semibold text-gray-900 dark:text-white">
+                            {% set total_slots = printer.ams_units|map(attribute='slots')|sum(start=[])|length %}
+                            {{ total_slots }}
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 dark:text-gray-400">Slots chargés</p>
+                        <p class="font-semibold text-gray-900 dark:text-white">
+                            {% set loaded = printer.ams_units|map(attribute='slots')|sum(start=[])|selectattr('spool_id')|list|length %}
+                            {{ loaded }}
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 dark:text-gray-400">Slots vides</p>
+                        <p class="font-semibold text-gray-900 dark:text-white">
+                            {{ total_slots - loaded }}
+                        </p>
+                    </div>
+                </div>
+
+                {% if printer.ha_entity_prefix %}
+                <p class="mt-3 text-xs text-gray-400 dark:text-gray-500 truncate" title="{{ printer.ha_entity_prefix }}">
+                    HA: {{ printer.ha_entity_prefix }}
+                </p>
+                {% endif %}
+
+                <!-- Actions -->
+                <div class="mt-6 flex space-x-3">
+                    <a href="{{ url_for('ams.printer_detail', printer_id=printer.id) }}" 
+                       class="flex-1 inline-flex justify-center items-center px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200">
+                        <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        Voir
+                    </a>
+                    <a href="{{ url_for('ams.edit_printer', printer_id=printer.id) }}" 
+                       class="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                    </a>
+                    <form method="POST" action="{{ url_for('ams.delete_printer', printer_id=printer.id) }}" 
+                          onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette imprimante ? Cette action est irréversible.');"
+                          class="inline">
+                        <button type="submit" 
+                                class="inline-flex items-center px-3 py-2 border border-red-300 dark:border-red-600 rounded-md text-sm font-medium text-red-700 dark:text-red-300 bg-white dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-900 transition-colors duration-200">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6 text-center transition-colors duration-200">
+        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+        </svg>
+        <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">Aucune imprimante</h3>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Commencez par ajouter votre première imprimante 3D.</p>
+        <div class="mt-6">
+            <a href="{{ url_for('ams.add_printer') }}" 
+               class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600">
+                <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Ajouter une imprimante
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Lien retour -->
+    <div class="mt-6 text-center">
+        <a href="{{ url_for('ams.overview') }}" class="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">
+            ← Retour à la vue d'ensemble AMS
+        </a>
+    </div>
+</div>
+{% endblock %}
